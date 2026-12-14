@@ -1,6 +1,10 @@
 import { expect, test } from '@playwright/test';
 
 test('navigates project details, filters the catalogue, and fits a mobile viewport', async ({ page }) => {
+  const cspErrors: string[] = [];
+  page.on('console', (message) => {
+    if (message.type() === 'error' && message.text().includes('Content Security Policy')) cspErrors.push(message.text());
+  });
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('./');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(/building software with intent/i);
@@ -20,6 +24,8 @@ test('navigates project details, filters the catalogue, and fits a mobile viewpo
   await expect(page.getByRole('heading', { name: 'What is implemented' })).toBeVisible();
   await page.getByRole('link', { name: 'CV', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Technical skills' })).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+  expect(cspErrors).toEqual([]);
 });
 
 test('requires consent, sends a minimal event, and honors withdrawal', async ({ page }) => {

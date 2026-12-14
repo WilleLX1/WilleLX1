@@ -9,6 +9,7 @@ export default defineConfig({
   trailingSlash: 'always',
   build: { format: 'directory' },
   vite: {
+    build: { assetsInlineLimit: 0 },
     define: {
       __PORTFOLIO_MEDIA_DIR__: JSON.stringify(fileURLToPath(new URL('./.portfolio-cache/media/', import.meta.url))),
     },
