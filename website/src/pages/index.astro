@@ -1,8 +1,11 @@
 ---
 import Site from '../layouts/Site.astro';
 import ProjectCard from '../components/ProjectCard.astro';
-import { github, projects, url } from '../lib/site';
+import RepositoryList from '../components/RepositoryList.astro';
+import { github, projects, repositories, url } from '../lib/site';
 const featured = projects.filter((project) => project.featured).slice(0, 3);
+const pinned = new Set(featured.map((project) => project.slug));
+const recent = repositories.filter((repo) => !repo.projectSlug || !pinned.has(repo.projectSlug)).slice(0, 6);
 const skills = [
   { label: 'Application development', description: 'Cross-platform apps, desktop tools, and developer utilities.', tools: 'Dart · Flutter · JavaScript' },
   { label: 'Backends & automation', description: 'Web APIs, real-time services, and automated delivery.', tools: 'Python · FastAPI · PostgreSQL' },
@@ -12,11 +15,11 @@ const skills = [
 <Site title="Home" description="WilleLX1 is a software developer working on cross-platform applications, developer tools, and privacy-focused systems." page="home">
   <section class="shell hero" aria-labelledby="intro">
     <div class="hero-copy">
-      <p class="eyebrow hero-label"><i aria-hidden="true"></i> WilleLX1 <span>/</span> Software developer</p>
-      <h1 id="intro">Building software <em>with intent.</em></h1>
-      <p class="hero-description">I build cross-platform applications, developer tools, and privacy-focused systems. Explore the projects and the decisions behind them.</p>
+      <p class="eyebrow hero-label">Software developer</p>
+      <h1 id="intro">Projects by WilleLX1<span>.</span></h1>
+      <p class="hero-description">Cross-platform apps, developer tools, and privacy-focused software.</p>
       <div class="hero-actions">
-        <a class="button button-primary" href={url('projects/')}>Explore projects <span aria-hidden="true">↗</span></a>
+        <a class="button button-primary" href={url('projects/')}>Browse projects <span aria-hidden="true">↗</span></a>
         <a class="button button-outline" href={github} data-event="github_click">GitHub <span aria-hidden="true">↗</span></a>
       </div>
     </div>
@@ -24,13 +27,19 @@ const skills = [
       <img src={url('images/hero.webp')} alt="" width="900" height="900" fetchpriority="high" />
     </div>
   </section>
-  <section class="shell home-section" aria-labelledby="work">
+  {featured.length > 0 && <section class="shell home-section home-pinned" aria-labelledby="work">
     <div class="section-heading">
-      <div><h2 id="work">Selected work<span>.</span></h2><p>From signal-aware routing to encrypted messaging.</p></div>
-      <a class="text-link" href={url('projects/')}>All projects <span aria-hidden="true">↗</span></a>
+      <h2 id="work">Pinned projects<span>.</span></h2>
     </div>
-    {featured.length ? <div class="project-grid">{featured.map((project) => <ProjectCard {project} />)}</div> : <p class="empty">Featured projects will appear here when published.</p>}
-  </section>
+    <div class="project-grid">{featured.map((project) => <ProjectCard {project} />)}</div>
+  </section>}
+  {recent.length > 0 && <section class="shell home-section" aria-labelledby="recent">
+    <div class="section-heading">
+      <h2 id="recent">Recently updated<span>.</span></h2>
+      <a class="text-link" href={url('projects/')}>View all {repositories.length} repositories <span aria-hidden="true">↗</span></a>
+    </div>
+    <RepositoryList entries={recent} />
+  </section>}
   <section class="shell home-section" aria-labelledby="skills">
     <div class="section-heading"><div><h2 id="skills">Technical focus<span>.</span></h2></div><a class="text-link" href={url('cv/')} data-event="cv_click">View CV <span aria-hidden="true">↗</span></a></div>
     <div class="skills-grid">

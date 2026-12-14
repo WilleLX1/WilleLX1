@@ -39,7 +39,7 @@ const percentage = new Intl.NumberFormat('en', { style: 'percent', maximumFracti
         <h2>Project details</h2>
         <dl>
           {project.status && <div><dt>Status</dt><dd>{statusLabels[project.status]}</dd></div>}
-          <div><dt>Updated</dt><dd><time datetime={project.updated}>{dateLabel(project.updated)}</time></dd></div>
+          {project.updated && <div><dt>Updated</dt><dd><time datetime={project.updated}>{dateLabel(project.updated)}</time></dd></div>}
           {project.release && <div><dt>Latest release</dt><dd><a href={project.release.url} data-event="github_click">{project.release.title}</a></dd></div>}
           <div><dt>GitHub</dt><dd>{project.stars} stars · {project.forks} forks</dd></div>
         </dl>

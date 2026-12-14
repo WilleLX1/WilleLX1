@@ -1,0 +1,40 @@
+---
+import { dateLabel, statusLabels, url, type RepositoryListing } from '../lib/site';
+const { entries } = Astro.props as { entries: RepositoryListing[] };
+const formatNumber = new Intl.NumberFormat('en');
+---
+<div class="repository-index">
+  <div class="repository-columns" aria-hidden="true">
+    <span>Repository</span><span>Language</span><span>Last updated</span><span>Source</span>
+  </div>
+  <div data-repository-list>
+    {entries.map((repo) => (
+      <article class="repository-row"
+        data-repository
+        data-title={repo.title}
+        data-language={repo.language ?? ''}
+        data-category={repo.category ?? ''}
+        data-status={repo.status ?? ''}
+        data-stars={repo.stars}
+        data-search={[repo.title, repo.name, repo.description, repo.language, repo.category, ...repo.topics].join(' ').toLowerCase()}>
+        <div class="repository-summary">
+          <div class="repository-name">
+            <h3><a href={repo.projectSlug ? url(`projects/${repo.projectSlug}/`) : repo.url}
+              data-event={repo.projectSlug ? undefined : 'github_click'}>{repo.title}</a></h3>
+            {repo.stars > 0 && <span class="repository-stars" aria-label={`${repo.stars} GitHub stars`}>
+              <span aria-hidden="true">☆</span> {formatNumber.format(repo.stars)}
+            </span>}
+            {repo.status && <span class="repository-status">{statusLabels[repo.status]}</span>}
+          </div>
+          {repo.description && <p>{repo.description}</p>}
+        </div>
+        <span class="repository-language">{repo.language && <i aria-hidden="true"></i>}{repo.language ?? '—'}</span>
+        {repo.updated ? <time class="repository-updated" datetime={repo.updated}>{dateLabel(repo.updated)}</time>
+          : <span class="repository-updated">—</span>}
+        <a class="repository-source" href={repo.url} data-event="github_click" aria-label={`View ${repo.title} on GitHub`}>
+          <span>GitHub</span> <span aria-hidden="true">↗</span>
+        </a>
+      </article>
+    ))}
+  </div>
+</div>

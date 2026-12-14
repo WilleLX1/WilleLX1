@@ -1,49 +1,74 @@
 ---
 import Site from '../../layouts/Site.astro';
-import ProjectCard from '../../components/ProjectCard.astro';
-import { projects, statusLabels } from '../../lib/site';
-const categories = [...new Set(projects.map((project) => project.category))].sort();
-const statuses = [...new Set(projects.flatMap((project) => project.status ?? []))];
+import RepositoryList from '../../components/RepositoryList.astro';
+import { repositories, statusLabels } from '../../lib/site';
+const languages = [...new Set(repositories.flatMap((repo) => repo.language ?? []))].sort();
+const categories = [...new Set(repositories.flatMap((repo) => repo.category ?? []))].sort();
+const statuses = [...new Set(repositories.flatMap((repo) => repo.status ?? []))];
 ---
 <Site title="Projects" description="Search and browse WilleLX1's software projects." page="projects">
-  <div class="shell page">
+  <div class="shell page catalogue-page">
     <h1>Projects<span>.</span></h1>
-    <p class="lede">A catalogue of public projects with source code, technical notes, and release information.</p>
-    {projects.length === 0 ? <p class="empty">No projects are currently published.</p> : <>
-      <form class="filters" role="search" aria-label="Filter projects" data-filters hidden>
+    <p class="lede">Browse my public repositories and project write-ups.</p>
+    {repositories.length === 0 ? <p class="empty">No repositories are currently listed.</p> : <>
+      <form id="repository-filters" class="filters" role="search" aria-label="Filter repositories" data-filters hidden>
         <label>Search <input name="query" type="search" placeholder="Search projects" /></label>
-        <label>Category <select name="category"><option value="">All categories</option>{categories.map((category) => <option>{category}</option>)}</select></label>
-        <label>Status <select name="status"><option value="">All statuses</option>{statuses.map((status) => <option value={status}>{statusLabels[status]}</option>)}</select></label>
-        <button type="reset" class="button button-outline">Clear</button>
+        {languages.length > 0 && <label>Language <select name="language"><option value="">All languages</option>{languages.map((language) => <option>{language}</option>)}</select></label>}
+        {categories.length > 0 && <label>Category <select name="category"><option value="">All categories</option>{categories.map((category) => <option>{category}</option>)}</select></label>}
+        {statuses.length > 0 && <label>Status <select name="status"><option value="">All statuses</option>{statuses.map((status) => <option value={status}>{statusLabels[status]}</option>)}</select></label>}
+        <label>Sort <select name="sort">
+          <option value="updated">Recently updated</option>
+          <option value="name">Name</option>
+          <option value="stars">Most stars</option>
+        </select></label>
       </form>
-      <p class="result-count" aria-live="polite" data-count>{projects.length} {projects.length === 1 ? 'project' : 'projects'}</p>
-      <div class="project-grid">{projects.map((project) => <ProjectCard {project} filterable />)}</div>
-      <p class="empty" data-no-results hidden>No projects match these filters.</p>
+      <div class="catalogue-summary">
+        <p class="result-count" aria-live="polite" data-count>{repositories.length} {repositories.length === 1 ? 'repository' : 'repositories'}</p>
+        <button type="reset" form="repository-filters" class="filter-reset" data-filter-reset hidden>Clear filters</button>
+      </div>
+      <RepositoryList entries={repositories} />
+      <p class="empty" data-no-results hidden>No repositories match these filters.</p>
     </>}
   </div>
 </Site>
 <script>
   const form = document.querySelector<HTMLFormElement>('[data-filters]');
-  const cards = [...document.querySelectorAll<HTMLElement>('[data-project]')];
+  const list = document.querySelector<HTMLElement>('[data-repository-list]');
   const count = document.querySelector('[data-count]');
+  const reset = document.querySelector<HTMLButtonElement>('[data-filter-reset]');
   const empty = document.querySelector<HTMLElement>('[data-no-results]');
-  if (form && count && empty) {
+  if (form && list && count && reset && empty) {
+    const rows = [...list.querySelectorAll<HTMLElement>('[data-repository]')];
+    const collator = new Intl.Collator('en', { sensitivity: 'base', numeric: true });
+    const byName = [...rows].sort((a, b) => collator.compare(a.dataset.title ?? '', b.dataset.title ?? ''));
+    const byStars = [...byName].sort((a, b) => Number(b.dataset.stars) - Number(a.dataset.stars));
+    const orders = new Map([['updated', rows], ['name', byName], ['stars', byStars]]);
+    let order = 'updated';
     const filter = () => {
       const state = new FormData(form);
       const terms = String(state.get('query')).trim().toLowerCase().split(/\s+/).filter(Boolean);
+      const language = state.get('language');
       const category = state.get('category');
       const status = state.get('status');
-      let total = 0;
-      for (const card of cards) {
-        card.hidden = !terms.every((term) => card.dataset.search?.includes(term))
-          || Boolean(category && card.dataset.category !== category)
-          || Boolean(status && card.dataset.status !== status);
-        if (!card.hidden) total++;
+      const sort = String(state.get('sort'));
+      if (sort !== order) {
+        list.append(...(orders.get(sort) ?? rows));
+        order = sort;
       }
-      count.textContent = `${total} ${total === 1 ? 'project' : 'projects'}`;
+      let total = 0;
+      for (const row of rows) {
+        row.hidden = !terms.every((term) => row.dataset.search?.includes(term))
+          || Boolean(language && row.dataset.language !== language)
+          || Boolean(category && row.dataset.category !== category)
+          || Boolean(status && row.dataset.status !== status);
+        if (!row.hidden) total++;
+      }
+      count.textContent = `${total} ${total === 1 ? 'repository' : 'repositories'}`;
+      list.parentElement?.toggleAttribute('hidden', total === 0);
       empty.hidden = total !== 0;
     };
     form.hidden = false;
+    reset.hidden = false;
     form.addEventListener('submit', (event) => event.preventDefault());
     form.addEventListener('input', filter);
     form.addEventListener('reset', () => requestAnimationFrame(filter));

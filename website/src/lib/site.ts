@@ -13,7 +13,7 @@ export interface Project {
   languages: Record<string, number>;
   topics: string[];
   stack: string[];
-  updated: string;
+  updated: string | null;
   stars: number;
   forks: number;
   release: { title: string; date: string; url: string } | null;
@@ -23,7 +23,23 @@ export interface Project {
   screenshots: string[];
 }
 
-export const projects: Project[] = catalogue.map((project) => ({
+export interface RepositoryListing {
+  id: number;
+  name: string;
+  url: string;
+  title: string;
+  description: string;
+  language: string | null;
+  topics: string[];
+  category: string | null;
+  status: string | null;
+  updated: string | null;
+  stars: number;
+  projectSlug: string | null;
+}
+
+export const repositories: RepositoryListing[] = catalogue.repositories;
+export const projects: Project[] = catalogue.projects.map((project) => ({
   ...project,
   languages: Object.fromEntries(
     Object.entries(project.languages).flatMap(([name, bytes]) => typeof bytes === 'number' ? [[name, bytes] as const] : []),

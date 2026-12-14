@@ -26,11 +26,15 @@ The browser tests build a Pages artifact at the repository base path and use a s
 
 ## Projects
 
-Add a public repository's numeric GitHub ID, `owner/name`, and a stable slug to [config/projects.json](../config/projects.json). The initial allowlist is Blackwire, Clearway, and mic2discord. The sync checks repository identity and public visibility before reading content. An optional `portfolio.json` in the source repository may set `visible: false`, optionally supply presentation metadata, and select same-repository documentation and raster images. Editorial values in the central file take precedence. Review the selected documentation and images before approval.
+The daily Pages build discovers repositories owned by `WilleLX1` through the public GitHub repository list. The library includes the reviewed batch in [config/repository-library.json](../config/repository-library.json), eligible public repos tagged `portfolio`, and featured write-ups. Run `node scripts/sync-projects.mjs --review` to see which repositories are listed or available for review. Add a numeric repository ID to the reviewed batch for one-time approval. A repo tagged `portfolio-hidden` is omitted from both the library and write-ups on the next successful build. Private, transferred, and disabled repos also drop out, and forks require a reviewed entry.
+
+The library uses GitHub names, primary languages, descriptions, stars, topics, and last-push dates. Review entries can override the title and description and set a category. The Projects page supports search, language, category and status filters, and sorting by date, name, or stars.
+
+Add a public repository's numeric GitHub ID, `owner/name`, and a stable slug to [config/projects.json](../config/projects.json) for a dedicated write-up. Blackwire, Clearway, and mic2discord have write-ups and are pinned on the home page. The sync checks repository identity and public visibility before reading content. An optional `portfolio.json` in the source repository may set `visible: false`, supply presentation metadata, and select same-repository documentation and raster images. Editorial values in the central file take precedence.
 
 Use `documentation` for a repository-relative Markdown path, `banner` for one PNG, JPEG, or WebP up to 720 KB, and `screenshots` for up to four files of the same kind. Images referenced inline by README markup are omitted from the public site. The initial projects have diagrams on their cards and can display screenshots once approved media paths are available.
 
-Public GitHub metadata includes topics, languages, latest stable release, last push, stars, and forks. Documentation and approved media are fetched at one commit. A GitHub API or validation failure aborts deployment. To withdraw a project, remove it from the central allowlist or set `visible: false` in its `portfolio.json` and run the Pages workflow.
+Write-ups include language breakdowns, the latest stable release, and forks. Documentation and approved media are fetched at one commit. A GitHub API or validation failure aborts deployment. Run `npm run sync:projects` locally to refresh the checked-in catalogue, or run **Deploy portfolio** in GitHub Actions for an immediate publication.
 
 ## GitHub Pages
 

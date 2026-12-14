@@ -6,6 +6,7 @@ import { marked } from 'marked';
 import sanitizeHtml from 'sanitize-html';
 import { z } from 'zod';
 import { allowlistSchema, portfolioSchema } from './project-schema.mjs';
+import { buildRepositoryLibrary, eligibleRepository, githubRepositorySchema, libraryConfigSchema, repositoryUrl } from './repository-library.mjs';
 
 const api = 'https://api.github.com';
 const projectFile = new URL('../website/src/data/projects.json', import.meta.url);
@@ -106,27 +107,21 @@ function imageExtension(buffer) {
   throw new Error('Approved project media must be PNG, JPEG, or WebP');
 }
 
-const repoSchema = z.object({
-  id: z.number(),
-  full_name: z.string(),
-  name: z.string(),
-  private: z.boolean(),
-  visibility: z.string(),
-  description: z.string().nullable(),
-  archived: z.boolean(),
-  default_branch: z.string(),
-  pushed_at: z.iso.datetime(),
-  topics: z.array(z.string()).default([]),
-  language: z.string().nullable(),
-  stargazers_count: z.int().nonnegative(),
-  forks_count: z.int().nonnegative(),
-});
+async function loadInventory(owner) {
+  const inventory = new Map();
+  for (let page = 1; ; page++) {
+    const path = `/users/${encodeURIComponent(owner)}/repos?type=owner&sort=full_name&direction=asc&per_page=100&page=${page}`;
+    const batch = z.array(githubRepositorySchema).parse(await json(path));
+    for (const repo of batch) inventory.set(repo.id, repo);
+    if (batch.length < 100) return [...inventory.values()];
+  }
+}
 
-async function loadProject(entry) {
+async function loadProject(entry, repo) {
   const endpoint = `/repositories/${entry.id}`;
-  const repo = repoSchema.parse(await json(endpoint));
-  if (repo.id !== entry.id || repo.full_name.toLowerCase() !== entry.repository.toLowerCase() || repo.private || repo.visibility !== 'public') {
-    throw new Error(`Approved repository is unavailable, renamed, or no longer public: ${entry.repository}`);
+  const fullName = `${repo.owner.login}/${repo.name}`;
+  if (fullName.toLowerCase() !== entry.repository.toLowerCase()) {
+    throw new Error(`The write-up's repository name does not match ID ${entry.id}: ${entry.repository}`);
   }
   // Use one immutable commit across all approved files, even if a push lands mid-sync.
   const branch = repo.default_branch;
@@ -137,12 +132,12 @@ async function loadProject(entry) {
   if (remote?.visible === false) return null;
   if (remote?.slug && remote.slug !== entry.slug) throw new Error(`Slug must match the central allowlist: ${entry.repository}`);
 
-  const repositoryUrl = `https://github.com/${repo.full_name}`;
+  const githubUrl = repositoryUrl(repo);
   const languages = z.record(z.string(), z.int().nonnegative()).parse(await json(`${endpoint}/languages`));
   const release = await json(`${endpoint}/releases/latest`, true);
   const documentation = entry.documentation ?? remote?.documentation;
   const documentationHtml = documentation
-    ? renderDocumentation((await file(endpoint, documentation, commit, 128_000)).toString('utf8'), repositoryUrl, commit, documentation)
+    ? renderDocumentation((await file(endpoint, documentation, commit, 128_000)).toString('utf8'), githubUrl, commit, documentation)
     : '';
   const banner = entry.banner ?? remote?.banner;
   const files = [...new Set([banner, ...(entry.screenshots ?? remote?.screenshots ?? [])].filter(Boolean))];
@@ -162,9 +157,10 @@ async function loadProject(entry) {
   return {
     assets,
     project: {
+      id: repo.id,
       slug: entry.slug,
-      repository: repo.full_name,
-      url: repositoryUrl,
+      repository: fullName,
+      url: githubUrl,
       title: entry.title ?? remote?.title ?? repo.name,
       description: entry.description ?? remote?.description ?? repo.description ?? '',
       featured: entry.featured ?? remote?.featured ?? false,
@@ -180,7 +176,7 @@ async function loadProject(entry) {
       release: latest ? {
         title: latest.tag_name,
         date: latest.published_at,
-        url: `${repositoryUrl}/releases/tag/${encodeURIComponent(latest.tag_name)}`,
+        url: `${githubUrl}/releases/tag/${encodeURIComponent(latest.tag_name)}`,
       } : null,
       editorial: entry.editorial ?? null,
       documentationHtml,
@@ -190,13 +186,32 @@ async function loadProject(entry) {
   };
 }
 
-export async function sync() {
+export async function sync({ review = false } = {}) {
   const entries = allowlistSchema.parse(JSON.parse(await readFile(new URL('../config/projects.json', import.meta.url), 'utf8')));
+  const config = libraryConfigSchema.parse(JSON.parse(await readFile(new URL('../config/repository-library.json', import.meta.url), 'utf8')));
+  const inventory = await loadInventory(config.owner);
+  const approved = new Map(inventory.filter((repo) => eligibleRepository(repo, config.owner)).map((repo) => [repo.id, repo]));
+  const editorialIds = new Set(entries.map(({ id }) => id));
+  if (review) {
+    const selected = new Set(config.selected.map(({ id }) => id));
+    console.table([...approved.values()].map((repo) => ({
+      id: repo.id,
+      repository: repo.name,
+      language: repo.language ?? '',
+      selection: editorialIds.has(repo.id) ? 'Featured config' : selected.has(repo.id) ? 'Selected'
+        : !repo.fork && repo.topics.includes('portfolio') ? 'Portfolio topic' : 'Unlisted',
+    })));
+    return;
+  }
+
+  const publishable = entries.filter((entry) => approved.has(entry.id));
   const results = [];
-  for (let offset = 0; offset < entries.length; offset += 3) {
-    results.push(...await Promise.all(entries.slice(offset, offset + 3).map(loadProject)));
+  for (let offset = 0; offset < publishable.length; offset += 3) {
+    results.push(...await Promise.all(publishable.slice(offset, offset + 3).map((entry) => loadProject(entry, approved.get(entry.id)))));
   }
   const visible = results.filter(Boolean);
+  const projects = visible.map(({ project }) => project);
+  const repositories = buildRepositoryLibrary(inventory, config, editorialIds, new Map(projects.map((project) => [project.id, project])));
   await mkdir(new URL('.', projectFile), { recursive: true });
   if (visible.some(({ assets }) => assets.length)) await mkdir(mediaDirectory, { recursive: true });
   for (const { assets } of visible) {
@@ -207,13 +222,13 @@ export async function sync() {
     }
   }
   const temporary = new URL(`./projects-${process.pid}.tmp`, projectFile);
-  await writeFile(temporary, `${JSON.stringify(visible.map(({ project }) => project), null, 2)}\n`);
+  await writeFile(temporary, `${JSON.stringify({ projects, repositories }, null, 2)}\n`);
   await rename(temporary, projectFile);
-  console.log(`Synchronized ${visible.length} approved public projects`);
+  console.log(`Synchronized ${repositories.length} public repositories and ${projects.length} project write-ups`);
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  sync().catch((error) => {
+  sync({ review: process.argv.includes('--review') }).catch((error) => {
     console.error(error instanceof Error ? error.message : 'Project synchronization failed');
     process.exitCode = 1;
   });
