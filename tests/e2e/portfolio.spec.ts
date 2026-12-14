@@ -28,6 +28,20 @@ test('navigates project details, filters the catalogue, and fits a mobile viewpo
   expect(cspErrors).toEqual([]);
 });
 
+test('hides the analytics notice after five seconds', async ({ page }) => {
+  const start = Date.now();
+  await page.clock.install({ time: start });
+  await page.clock.pauseAt(start + 1000);
+  await page.goto('./');
+  const notice = page.getByRole('complementary', { name: 'Visitor statistics' });
+  await expect(notice).toBeVisible();
+  await page.clock.runFor(4999);
+  await expect(notice).toBeVisible();
+  await page.clock.runFor(1);
+  await expect(notice).toBeHidden();
+  await expect(page.getByRole('link', { name: 'Privacy', exact: true })).toBeVisible();
+});
+
 test('shows a buttonless notice and honors consent on the privacy page', async ({ page }) => {
   const events: unknown[] = [];
   await page.route('https://collector.example.test/v1/events', async (route) => {

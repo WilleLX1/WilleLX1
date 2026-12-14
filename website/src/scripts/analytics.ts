@@ -1,5 +1,6 @@
 import { referrerSource } from '../../../packages/shared/telemetry';
 
+const noticeDurationMs = 5_000;
 const endpoint = document.body.dataset.analytics;
 const page = document.body.dataset.page;
 if (endpoint && page && page !== 'not-found') installAnalytics(endpoint, page);
@@ -11,6 +12,7 @@ function installAnalytics(endpoint: string, page: string) {
   const controls = document.querySelector<HTMLElement>('[data-privacy-buttons]');
   const status = document.querySelector('[data-choice-status]');
   let choice: 'on' | 'off' | null = null;
+  let noticeUntil: number | undefined;
   let counted = false;
 
   function readChoice() {
@@ -37,7 +39,13 @@ function installAnalytics(endpoint: string, page: string) {
   }
 
   function render() {
-    if (notice) notice.hidden = choice !== null || Boolean(controls);
+    if (notice) {
+      if (noticeUntil === undefined && choice === null && !controls && document.visibilityState === 'visible') {
+        noticeUntil = Date.now() + noticeDurationMs;
+        window.setTimeout(render, noticeDurationMs);
+      }
+      notice.hidden = choice !== null || noticeUntil === undefined || Date.now() >= noticeUntil;
+    }
     if (controls) controls.hidden = false;
     if (status) status.textContent = choice === 'on' ? 'Analytics are allowed in this browser.' : 'Analytics are off in this browser.';
     if (choice === 'on' && !counted && document.visibilityState === 'visible') {
