@@ -56,13 +56,9 @@ Astro.csp?.insertDirective(`connect-src 'self'${connect}`);
         </nav>
       </div>
     </footer>
-    {analyticsEndpoint && <aside class="consent" aria-labelledby="consent-title" data-consent hidden>
-      <h2 id="consent-title">Optional analytics</h2>
-      <p>Allow aggregate stats about page views and project clicks? You can change your choice on the <a href={url('privacy/')}>privacy page</a>.</p>
-      <div class="consent-actions">
-        <button class="button button-outline" data-choice="off">Decline</button>
-        <button class="button button-primary" data-choice="on">Allow</button>
-      </div>
+    {analyticsEndpoint && <aside class="analytics-notice" aria-labelledby="analytics-notice-title" data-analytics-notice hidden>
+      <h2 id="analytics-notice-title">Visitor statistics</h2>
+      <p>With your permission, this site collects limited statistics about page views and project clicks. See the <a href={url('privacy/')}>privacy page</a> for details and preferences.</p>
     </aside>}
     <script>
       import '../scripts/analytics';

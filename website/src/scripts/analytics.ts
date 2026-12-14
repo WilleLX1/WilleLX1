@@ -7,7 +7,7 @@ if (endpoint && page && page !== 'not-found') installAnalytics(endpoint, page);
 function installAnalytics(endpoint: string, page: string) {
   const key = 'willelx1.analytics.v1';
   const lifetime = 180 * 24 * 60 * 60 * 1000;
-  const banner = document.querySelector<HTMLElement>('[data-consent]');
+  const notice = document.querySelector<HTMLElement>('[data-analytics-notice]');
   const controls = document.querySelector<HTMLElement>('[data-privacy-buttons]');
   const status = document.querySelector('[data-choice-status]');
   let choice: 'on' | 'off' | null = null;
@@ -37,7 +37,7 @@ function installAnalytics(endpoint: string, page: string) {
   }
 
   function render() {
-    if (banner) banner.hidden = choice !== null || Boolean(controls);
+    if (notice) notice.hidden = choice !== null || Boolean(controls);
     if (controls) controls.hidden = false;
     if (status) status.textContent = choice === 'on' ? 'Analytics are allowed in this browser.' : 'Analytics are off in this browser.';
     if (choice === 'on' && !counted && document.visibilityState === 'visible') {
@@ -53,7 +53,6 @@ function installAnalytics(endpoint: string, page: string) {
         localStorage.setItem(key, JSON.stringify({ value: choice, until: Date.now() + lifetime }));
       } catch { /* Local storage may be blocked. */ }
       render();
-      if (banner?.contains(button)) document.getElementById('main')?.focus({ preventScroll: true });
     });
   }
   const handleClick = (event: MouseEvent) => {

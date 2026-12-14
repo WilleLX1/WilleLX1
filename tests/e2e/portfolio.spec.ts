@@ -28,23 +28,33 @@ test('navigates project details, filters the catalogue, and fits a mobile viewpo
   expect(cspErrors).toEqual([]);
 });
 
-test('requires consent, sends a minimal event, and honors withdrawal', async ({ page }) => {
+test('shows a buttonless notice and honors consent on the privacy page', async ({ page }) => {
   const events: unknown[] = [];
   await page.route('https://collector.example.test/v1/events', async (route) => {
     events.push(JSON.parse(route.request().postData()!));
     await route.fulfill({ status: 204, headers: { 'Access-Control-Allow-Origin': 'http://127.0.0.1:4322' } });
   });
   await page.goto('./?secret=unused');
-  const banner = page.getByRole('complementary', { name: 'Optional analytics' });
-  await expect(banner).toBeVisible();
+  const notice = page.getByRole('complementary', { name: 'Visitor statistics' });
+  await expect(notice).toBeVisible();
+  await expect(notice.getByRole('button')).toHaveCount(0);
   expect(events).toHaveLength(0);
-  await banner.getByRole('button', { name: 'Allow' }).click();
-  await expect.poll(() => events).toEqual([{ event: 'page_view', page: 'home', source: 'direct' }]);
+  await notice.getByRole('link', { name: 'privacy page' }).click();
+  const allow = page.getByRole('button', { name: 'Allow analytics' });
+  await expect(allow).toBeVisible();
+  expect(events).toHaveLength(0);
+  await allow.click();
+  await expect.poll(() => events).toEqual([{ event: 'page_view', page: 'privacy', source: 'direct' }]);
+  await page.getByRole('link', { name: 'WilleLX1 home' }).click();
+  await expect.poll(() => events).toEqual([
+    { event: 'page_view', page: 'privacy', source: 'direct' },
+    { event: 'page_view', page: 'home', source: 'direct' },
+  ]);
   await page.getByRole('link', { name: 'Privacy', exact: true }).click();
-  await expect.poll(() => events).toHaveLength(2);
+  await expect.poll(() => events).toHaveLength(3);
   await page.getByRole('button', { name: 'Decline analytics' }).click();
   await expect(page.getByText('Analytics are off in this browser.')).toBeVisible();
   await page.getByRole('link', { name: 'WilleLX1 home' }).click();
-  await expect(banner).toBeHidden();
-  expect(events).toHaveLength(2);
+  await expect(notice).toBeHidden();
+  expect(events).toHaveLength(3);
 });
