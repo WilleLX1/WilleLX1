@@ -1,0 +1,33 @@
+---
+import Site from '../layouts/Site.astro';
+import { analyticsEndpoint, github } from '../lib/site';
+---
+<Site title="Privacy" description="What optional portfolio analytics collect and how to change your preferences." page="privacy">
+  <div class="shell page">
+    <h1>Privacy<span>.</span></h1>
+    <p class="lede">How this portfolio handles visits and your analytics choice.</p>
+    <div class="prose privacy-copy">
+      <section class="privacy-choice">
+        <h2>Your analytics choice</h2>
+        {analyticsEndpoint ? <>
+          <p data-choice-status aria-live="polite">Analytics are off until you allow them.</p>
+          <p>You can change your choice here at any time.</p>
+          <div class="consent-actions" data-privacy-buttons hidden>
+            <button type="button" class="button button-outline" data-choice="off">Decline analytics</button>
+            <button type="button" class="button button-primary" data-choice="on">Allow analytics</button>
+          </div>
+        </> : <p>Analytics are disabled for this deployment.</p>}
+      </section>
+      <h2>Purpose and consent</h2>
+      <p>Optional analytics measure aggregate interest in pages and projects. If you choose Allow, this site sends approved page views and GitHub or CV clicks to the analytics endpoint. Your browser stores your choice for up to six months. Declining or withdrawing stops future events.</p>
+      <h2>What is processed</h2>
+      <p>Each event carries a fixed page identifier and an event type. Page views can also include a source category and are counted by estimated country, device category, browser family, and operating system. Full referring URLs, query strings, and visitor identifiers are excluded from events and reports.</p>
+      <p>The collector uses the connection IP briefly to limit abuse and reads the browser's user-agent header to assign categories. The analytics database stores aggregate counters. GitHub and Cloudflare may process connection and infrastructure logs for service operation and security.</p>
+      <h2>Retention and service providers</h2>
+      <p>Hourly tables retain up to 30 days and daily totals up to 180 days. Data is pruned daily. GitHub Pages hosts the public site, and Cloudflare Workers and D1 process and store analytics. These providers operate globally and may process data outside the European Economic Area under their applicable terms.</p>
+      <p><a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub privacy statement</a> · <a href="https://www.cloudflare.com/privacypolicy/">Cloudflare privacy policy</a></p>
+      <h2>Contact</h2>
+      <p>The portfolio is maintained by <a href={github} data-event="github_click">WilleLX1</a>. Use the contact information on that profile for privacy questions.</p>
+    </div>
+  </div>
+</Site>

@@ -1,0 +1,15 @@
+node_modules/
+.astro/
+.portfolio-cache/
+dist/
+.wrangler/
+workers/*/wrangler.production.json
+workers/*/.dev.vars*
+!.dev.vars.example
+.env
+.env.*
+!.env.example
+playwright-report/
+test-results/
+output/
+.playwright-cli/

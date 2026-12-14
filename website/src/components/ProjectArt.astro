@@ -1,0 +1,14 @@
+---
+import { url, type Project } from '../lib/site';
+const { project } = Astro.props as { project: Project };
+const amplitudes = [15, 25, 30, 21, 40, 65, 34, 52, 94, 72, 45, 70, 88, 52, 34, 45, 24, 35, 18, 12, 21];
+---
+<div class:list={['project-art', `art-${project.slug}`, { 'art-image': Boolean(project.banner) }]}>
+  {project.banner ? <img src={url(`project-media/${project.banner}`)} alt={`${project.title} project banner`} loading="lazy" decoding="async" /> :
+    <div class="art-pattern" aria-hidden="true">
+      {project.slug === 'blackwire' ? <div class="lock-drawing"><i></i><i></i><i></i><b></b></div> :
+        project.slug === 'clearway' ? <div class="route-drawing"><i></i><i></i><i></i><b></b><b></b></div> :
+        project.slug === 'mic2discord' ? <div class="wave-drawing">{amplitudes.map((amplitude) => <i style={`--bar:${amplitude}%`}></i>)}</div> :
+        <div class="generic-drawing">{'{ }'}</div>}
+    </div>}
+</div>

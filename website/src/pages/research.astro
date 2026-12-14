@@ -1,0 +1,11 @@
+---
+import Site from '../layouts/Site.astro';
+import { url } from '../lib/site';
+---
+<Site title="Research" description="Technical reports and security research by WilleLX1." page="research">
+  <div class="shell page">
+    <h1>Research<span>.</span></h1>
+    <p class="lede">Technical reports and security research.</p>
+    <div class="empty"><p>No reports have been published yet.</p><a class="text-link" href={url('projects/')}>Read project architecture notes <span aria-hidden="true">↗</span></a></div>
+  </div>
+</Site>

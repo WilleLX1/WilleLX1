@@ -1,0 +1,24 @@
+{
+  "name": "willelx1-collector",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-06-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "observability": { "enabled": false },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_id": "00000000-0000-0000-0000-000000000001",
+      "database_name": "willelx1-analytics",
+      "migrations_dir": "../../database/migrations"
+    }
+  ],
+  "ratelimits": [
+    { "name": "CLIENT_LIMIT", "namespace_id": "701", "simple": { "limit": 35, "period": 60 } },
+    { "name": "GLOBAL_LIMIT", "namespace_id": "702", "simple": { "limit": 120, "period": 60 } }
+  ],
+  "vars": {
+    "PORTFOLIO_ORIGIN": "http://127.0.0.1:4321",
+    "COLLECTOR_ENABLED": "true"
+  }
+}

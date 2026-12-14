@@ -1,0 +1,54 @@
+---
+import Site from '../../layouts/Site.astro';
+import ProjectArt from '../../components/ProjectArt.astro';
+import { dateLabel, projects, statusLabels, url, type Project } from '../../lib/site';
+export function getStaticPaths() {
+  return projects.map((project) => ({ params: { slug: project.slug }, props: { project } }));
+}
+const { project } = Astro.props as { project: Project };
+const languages = Object.entries(project.languages).sort((a, b) => b[1] - a[1]);
+const total = languages.reduce((sum, [, size]) => sum + size, 0);
+const percentage = new Intl.NumberFormat('en', { style: 'percent', maximumFractionDigits: 1 });
+---
+<Site title={project.title} description={project.description} page={`projects/${project.slug}`}>
+  <article class="shell page detail">
+    <a href={url('projects/')} class="text-link back">← All projects</a>
+    <div class="detail-hero">
+      <div>
+        <p class="eyebrow">{project.category}</p>
+        <h1>{project.title}<span>.</span></h1>
+        <p class="lede">{project.description}</p>
+        <a class="button button-primary" href={project.url} data-event="github_click">View on GitHub <span aria-hidden="true">↗</span></a>
+      </div>
+      <ProjectArt {project} />
+    </div>
+    <div class="detail-grid">
+      <div class="prose">
+        {project.editorial && <>
+          <h2>Problem</h2><p>{project.editorial.problem}</p>
+          <h2>Architecture</h2><p>{project.editorial.architecture}</p>
+          <h2>Outcome</h2><p>{project.editorial.outcome}</p>
+        </>}
+        {project.screenshots.length > 0 && <section>
+          <h2>Screenshots</h2>
+          <div class="screenshots">{project.screenshots.map((file, index) => <a href={url(`project-media/${file}`)}><img src={url(`project-media/${file}`)} alt={`${project.title} screenshot ${index + 1}`} loading="lazy" decoding="async" /></a>)}</div>
+        </section>}
+        {project.documentationHtml && <details class="documentation"><summary>Repository documentation</summary><div set:html={project.documentationHtml} /></details>}
+      </div>
+      <aside class="project-facts">
+        <h2>Project details</h2>
+        <dl>
+          {project.status && <div><dt>Status</dt><dd>{statusLabels[project.status]}</dd></div>}
+          <div><dt>Updated</dt><dd><time datetime={project.updated}>{dateLabel(project.updated)}</time></dd></div>
+          {project.release && <div><dt>Latest release</dt><dd><a href={project.release.url} data-event="github_click">{project.release.title}</a></dd></div>}
+          <div><dt>GitHub</dt><dd>{project.stars} stars · {project.forks} forks</dd></div>
+        </dl>
+        {project.stack.length > 0 && <><h3>Stack</h3><ul class="tags">{project.stack.map((item) => <li>{item}</li>)}</ul></>}
+        {total > 0 && <><h3>Language breakdown</h3><ul class="language-list">
+          {languages.map(([name, size]) => <li><span>{name}</span><span>{percentage.format(size / total)}</span></li>)}
+        </ul></>}
+        {project.topics.length > 0 && <><h3>Topics</h3><ul class="tags">{project.topics.map((topic) => <li>{topic}</li>)}</ul></>}
+      </aside>
+    </div>
+  </article>
+</Site>

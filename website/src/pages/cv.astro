@@ -1,0 +1,22 @@
+---
+import Site from '../layouts/Site.astro';
+import { github, projects, url } from '../lib/site';
+---
+<Site title="CV" description="WilleLX1's technical profile, core skills, and selected projects." page="cv">
+  <div class="shell page">
+    <p class="eyebrow">Technical profile</p><h1>WilleLX1<span>.</span></h1>
+    <p class="lede">Software developer working on cross-platform applications, real-time services, and privacy-focused systems.</p>
+    <a class="button button-outline no-print" href={github} data-event="github_click">GitHub profile ↗</a>
+    <div class="prose cv-content">
+      <h2>Technical skills</h2>
+      <dl class="cv-list">
+        <div><dt>Languages</dt><dd>Python, Dart, JavaScript</dd></div>
+        <div><dt>Application development</dt><dd>Flutter, Qt, Node.js, FFmpeg</dd></div>
+        <div><dt>Backend development</dt><dd>FastAPI, PostgreSQL, REST, WebSocket</dd></div>
+        <div><dt>Delivery</dt><dd>GitHub Actions, GitHub Pages, Cloudflare Workers</dd></div>
+      </dl>
+      <h2>Selected projects</h2>
+      <dl class="cv-list">{projects.map((project) => <div><dt><a href={url(`projects/${project.slug}/`)}>{project.title}</a></dt><dd>{project.description}</dd></div>)}</dl>
+    </div>
+  </div>
+</Site>

@@ -1,0 +1,102 @@
+name: Deploy analytics Workers
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'workers/**'
+      - 'admin/**'
+      - 'packages/**'
+      - 'database/**'
+      - 'config/projects.json'
+      - 'scripts/worker-config.mjs'
+      - 'package*.json'
+      - '.github/workflows/deploy-workers.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: analytics-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main' && vars.ENABLE_WORKER_DEPLOYS == 'true'
+    environment: analytics-production
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          cache: npm
+      - name: Identify changes
+        id: changes
+        shell: bash
+        env:
+          BEFORE: ${{ github.event.before }}
+          HEAD_SHA: ${{ github.sha }}
+        run: |
+          if [[ -z "$BEFORE" ]] || ! git cat-file -e "$BEFORE^{commit}"; then
+            echo 'admin=true' >> "$GITHUB_OUTPUT"
+            echo 'collector=true' >> "$GITHUB_OUTPUT"
+            echo 'migrations=true' >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          changed=$(git diff --name-only "$BEFORE" "$HEAD_SHA")
+          common='^(packages/|database/|package(-lock)?\.json$|scripts/worker-config\.mjs$|\.github/workflows/deploy-workers\.yml$|workers/http\.ts$)'
+          if grep -Eq "$common|^(admin/|workers/admin/)" <<< "$changed"; then
+            echo 'admin=true' >> "$GITHUB_OUTPUT"
+          fi
+          if grep -Eq "$common|^(workers/collector/|config/projects\.json$)" <<< "$changed"; then
+            echo 'collector=true' >> "$GITHUB_OUTPUT"
+          fi
+          if grep -Eq '^database/' <<< "$changed"; then
+            echo 'migrations=true' >> "$GITHUB_OUTPUT"
+          fi
+      - run: npm ci
+      - run: npm test
+      - run: npm run db:local
+      - name: Build private assets
+        if: steps.changes.outputs.admin == 'true'
+        run: npm run build:admin
+      - name: Prepare deployment configs
+        env:
+          ENABLE_ADMIN: ${{ steps.changes.outputs.admin }}
+          ENABLE_COLLECTOR: ${{ steps.changes.outputs.collector }}
+          APPLY_MIGRATIONS: ${{ steps.changes.outputs.migrations }}
+          D1_DATABASE_ID: ${{ vars.D1_DATABASE_ID }}
+          D1_DATABASE_NAME: ${{ vars.D1_DATABASE_NAME || 'willelx1-analytics' }}
+          PORTFOLIO_ORIGIN: ${{ vars.PORTFOLIO_ORIGIN }}
+          COLLECTOR_ENABLED: ${{ vars.COLLECTOR_ENABLED || 'false' }}
+          ACCESS_ISSUER: ${{ vars.ACCESS_ISSUER }}
+          ACCESS_AUDIENCE: ${{ vars.ACCESS_AUDIENCE }}
+          ADMIN_EMAIL: ${{ secrets.ADMIN_EMAIL }}
+          ADMIN_ORIGIN: ${{ vars.ADMIN_ORIGIN }}
+        run: |
+          if [[ "$ENABLE_ADMIN" == "true" ]]; then node scripts/worker-config.mjs admin; fi
+          if [[ "$ENABLE_COLLECTOR" == "true" || "$APPLY_MIGRATIONS" == "true" ]]; then node scripts/worker-config.mjs collector; fi
+      - name: Apply production migrations
+        if: steps.changes.outputs.migrations == 'true'
+        run: npx wrangler d1 migrations apply DB --remote --config workers/collector/wrangler.production.json
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_D1_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+      - name: Deploy administration
+        if: steps.changes.outputs.admin == 'true'
+        run: npx wrangler deploy --config workers/admin/wrangler.production.json
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_ADMIN_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+      - name: Deploy collector
+        if: steps.changes.outputs.collector == 'true'
+        run: npx wrangler deploy --config workers/collector/wrangler.production.json
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_COLLECTOR_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}

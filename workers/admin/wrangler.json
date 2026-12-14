@@ -1,0 +1,23 @@
+{
+  "name": "willelx1-admin",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-06-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "observability": { "enabled": false },
+  "assets": {
+    "binding": "ASSETS",
+    "directory": "../../admin/dist",
+    "run_worker_first": true,
+    "not_found_handling": "none"
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_id": "00000000-0000-0000-0000-000000000001",
+      "database_name": "willelx1-analytics",
+      "migrations_dir": "../../database/migrations"
+    }
+  ],
+  "triggers": { "crons": ["17 2 * * *"] }
+}

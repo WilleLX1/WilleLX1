@@ -2,6 +2,13 @@
   <a href="https://git.io/typing-svg"><img src="https://readme-typing-svg.herokuapp.com?font=Fira+Code&pause=1000&color=D83A7C&background=0D111700&center=true&width=435&lines=Hi+%F0%9F%91%8B%2C+I+am+WilleLX1" alt="Typing SVG" /></a>
 </div>
 
+# Portfolio
+
+The portfolio publishes selected GitHub projects as a static site. Optional site analytics use a separate Cloudflare collector, D1 database, and private dashboard.
+
+- [Portfolio](https://willelx1.github.io/WilleLX1/)
+- [Local development and deployment](docs/operations.md)
+
 # 📊 Stats
 <div align="center">
   <img height="180em" src="https://github-readme-stats.vercel.app/api?username=WilleLX1&layout=compact&langs_count=8&theme=radical&hide_border=true&bg_color=0D111700"/>

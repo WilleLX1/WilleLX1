@@ -1,0 +1,71 @@
+---
+import '@fontsource-variable/manrope';
+import '@fontsource-variable/space-grotesk';
+import '@fontsource/ibm-plex-mono/400.css';
+import '../styles/site.css';
+import { analyticsEndpoint, github, url } from '../lib/site';
+const { title, description, page, noindex = false } = Astro.props as {
+  title: string; description: string; page: string; noindex?: boolean;
+};
+const fullTitle = page === 'home' ? 'WilleLX1 — Software Developer' : `${title} — WilleLX1`;
+const canonical = new URL(Astro.url.pathname, Astro.site);
+const nav = [['projects/', 'Projects', 'projects'], ['research/', 'Research', 'research'], ['cv/', 'CV', 'cv']];
+const active = page.startsWith('projects/') ? 'projects' : page;
+const connect = analyticsEndpoint ? ` ${new URL(analyticsEndpoint).origin}` : '';
+Astro.csp?.insertDirective(`connect-src 'self'${connect}`);
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="referrer" content="strict-origin-when-cross-origin" />
+    <meta name="theme-color" content="#111312" />
+    <meta name="description" content={description} />
+    {noindex && <meta name="robots" content="noindex" />}
+    <link rel="canonical" href={canonical} />
+    <link rel="icon" href={url('favicon.png')} type="image/png" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={new URL(url('images/hero.webp'), Astro.site)} />
+    <title>{fullTitle}</title>
+  </head>
+  <body data-page={page} data-analytics={analyticsEndpoint}>
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="site-header">
+      <div class="shell header-inner">
+        <a class="brand" href={url()} aria-label="WilleLX1 home"><span class="brand-mark" aria-hidden="true">W</span><span>Wille<span class="brand-accent">LX1</span></span></a>
+        <nav class="main-nav" aria-label="Main navigation">
+          {nav.map(([path, label, name]) => <a href={url(path)} aria-current={active === name ? 'page' : undefined} data-event={name === 'cv' ? 'cv_click' : undefined}>{label}</a>)}
+        </nav>
+        <a class="header-contact" href={url('contact/')} aria-current={page === 'contact' ? 'page' : undefined}>Contact <span aria-hidden="true">↗</span></a>
+      </div>
+    </header>
+    <main id="main" tabindex="-1">
+      <slot />
+    </main>
+    <footer class="site-footer">
+      <div class="shell footer-inner">
+        <a class="brand" href={url()}><span class="brand-mark" aria-hidden="true">W</span><span>Wille<span class="brand-accent">LX1</span></span></a>
+        <nav aria-label="Footer navigation">
+          <a href={url('blog/')}>Blog</a>
+          <a href={url('privacy/')}>Privacy</a>
+          <a href={github} data-event={page.startsWith('projects/') ? undefined : 'github_click'}>GitHub <span aria-hidden="true">↗</span></a>
+        </nav>
+      </div>
+    </footer>
+    {analyticsEndpoint && <aside class="consent" aria-labelledby="consent-title" data-consent hidden>
+      <h2 id="consent-title">Optional analytics</h2>
+      <p>Allow aggregate stats about page views and project clicks? You can change your choice on the <a href={url('privacy/')}>privacy page</a>.</p>
+      <div class="consent-actions">
+        <button class="button button-outline" data-choice="off">Decline</button>
+        <button class="button button-primary" data-choice="on">Allow</button>
+      </div>
+    </aside>}
+    <script>
+      import '../scripts/analytics';
+    </script>
+  </body>
+</html>

@@ -1,0 +1,53 @@
+[
+  {
+    "repository": "WilleLX1/Blackwire",
+    "id": 1157159889,
+    "slug": "blackwire",
+    "title": "Blackwire",
+    "featured": true,
+    "category": "Security & privacy",
+    "status": "in-development",
+    "description": "A self-hosted, end-to-end encrypted messaging platform with federated delivery.",
+    "documentation": "README.md",
+    "stack": ["Python", "FastAPI", "PostgreSQL", "Qt"],
+    "editorial": {
+      "problem": "Give independent messaging servers a way to exchange messages while keeping conversation content private.",
+      "architecture": "A FastAPI service uses REST and WebSocket connections for local clients. PostgreSQL stores ciphertext and a durable outbox supports server-to-server delivery.",
+      "outcome": "The public implementation supports direct and group conversations, encrypted local caching, and retryable delivery between servers."
+    }
+  },
+  {
+    "repository": "WilleLX1/Clearway-Flutter",
+    "id": 1314373204,
+    "slug": "clearway",
+    "title": "Clearway",
+    "featured": true,
+    "category": "Applications",
+    "status": "in-development",
+    "description": "A cross-platform route planner that accounts for signals, turns, and local road restrictions.",
+    "documentation": "README.md",
+    "stack": ["Dart", "Flutter", "OpenStreetMap"],
+    "editorial": {
+      "problem": "Help drivers compare routes based on the controls and restrictions they will encounter along the way.",
+      "architecture": "Flutter runs edge-expanded A* on a bundled road graph. A local street index supports offline search, and the basemap comes from OpenStreetMap.",
+      "outcome": "The application supports offline routing and turn-by-turn guidance in the bundled Helsingborg region."
+    }
+  },
+  {
+    "repository": "WilleLX1/mic2discord",
+    "id": 1126386960,
+    "slug": "mic2discord",
+    "title": "mic2discord",
+    "featured": true,
+    "category": "Developer tools",
+    "status": "published",
+    "description": "A Windows audio tool that streams a selected microphone to a Discord voice channel.",
+    "documentation": "README.md",
+    "stack": ["JavaScript", "Node.js", "FFmpeg", "Discord.js"],
+    "editorial": {
+      "problem": "Stream a selected Windows microphone to a Discord voice channel with straightforward source and playback controls.",
+      "architecture": "Node.js manages the Discord voice connection and supervises an FFmpeg process capturing from DirectShow.",
+      "outcome": "The tool can enumerate microphones, switch inputs during a stream and clean up the capture process when streaming stops."
+    }
+  }
+]

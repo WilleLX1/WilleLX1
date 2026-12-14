@@ -1,0 +1,21 @@
+---
+import { statusLabels, url, type Project } from '../lib/site';
+import ProjectArt from './ProjectArt.astro';
+const { project, filterable = false } = Astro.props as { project: Project; filterable?: boolean };
+---
+<article class="project-card" data-project={filterable ? project.slug : undefined}
+  data-category={filterable ? project.category : undefined} data-status={filterable ? (project.status ?? 'unspecified') : undefined}
+  data-search={filterable ? [project.title, project.description, project.language, project.category, ...project.stack, ...project.topics].join(' ').toLowerCase() : undefined}>
+  <a class="project-link" href={url(`projects/${project.slug}/`)}>
+    <ProjectArt {project} />
+    <div class="project-content">
+      <p class="eyebrow">{project.category}</p>
+      <div class="project-title"><h3>{project.title}</h3><span aria-hidden="true">↗</span></div>
+      <p class="project-description">{project.description}</p>
+    </div>
+  </a>
+  <div class="project-footer">
+    {project.language && <span class="language"><i aria-hidden="true"></i>{project.language}</span>}
+    {project.status && <span>{statusLabels[project.status]}</span>}
+  </div>
+</article>

@@ -1,0 +1,14 @@
+---
+import Site from '../layouts/Site.astro';
+import { contact, github } from '../lib/site';
+---
+<Site title="Contact" description="Find WilleLX1 on GitHub or send portfolio feedback." page="contact">
+  <div class="shell page">
+    <h1>Contact<span>.</span></h1>
+    <p class="lede">Find me on GitHub. For a question about a specific project, use its repository.</p>
+    <div class="contact-grid">
+      <a class="contact-card" href={github} data-event="github_click"><span><strong>GitHub</strong><small>@WilleLX1</small></span><span aria-hidden="true">↗</span></a>
+      <a class="contact-card" href={contact} data-event="github_click"><span><strong>Portfolio feedback</strong><small>Open a public issue</small></span><span aria-hidden="true">↗</span></a>
+    </div>
+  </div>
+</Site>
